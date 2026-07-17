@@ -8,7 +8,7 @@ const StationScreen := preload("res://scripts/screens/station_screen.gd")
 const EndScreen := preload("res://scripts/screens/end_screen.gd")
 
 var hud: PanelContainer
-var hud_label: Label
+var hud_values: Dictionary = {}
 var holder: Control
 var current_screen: Control = null
 
@@ -23,8 +23,24 @@ func _ready() -> void:
 	vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(vbox)
 	hud = UIKit.panel()
-	hud_label = UIKit.label("", 15)
-	hud.add_child(hud_label)
+	var hud_row := HBoxContainer.new()
+	hud_row.add_theme_constant_override("separation", 22)
+	hud.add_child(hud_row)
+	for key in ["day", "fuel", "rations", "hull", "scrap", "crew"]:
+		var cell := HBoxContainer.new()
+		cell.add_theme_constant_override("separation", 6)
+		var ic := TextureRect.new()
+		ic.texture = load("res://assets/UI/icon_%s.png" % key)
+		ic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ic.custom_minimum_size = Vector2(26, 26)
+		ic.tooltip_text = String(key).capitalize()
+		cell.add_child(ic)
+		var lbl := UIKit.label("", 15)
+		hud_values[key] = lbl
+		cell.add_child(lbl)
+		hud_row.add_child(cell)
 	vbox.add_child(hud)
 	holder = Control.new()
 	holder.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -59,9 +75,12 @@ func _refresh_hud() -> void:
 	var crew_txt := "%d" % GameState.alive_crew().size()
 	if sick > 0:
 		crew_txt += " (%d sick)" % sick
-	hud_label.text = "Day %d    Fuel %d    Rations %d    Hull %d/%d    Scrap %d    Crew %s" % [
-		GameState.day, GameState.fuel, GameState.food, GameState.hull, GameState.max_hull,
-		GameState.scrap, crew_txt]
+	hud_values["day"].text = str(GameState.day)
+	hud_values["fuel"].text = str(GameState.fuel)
+	hud_values["rations"].text = str(GameState.food)
+	hud_values["hull"].text = "%d/%d" % [GameState.hull, GameState.max_hull]
+	hud_values["scrap"].text = str(GameState.scrap)
+	hud_values["crew"].text = crew_txt
 
 func _swap(s) -> void:
 	if is_instance_valid(current_screen):
