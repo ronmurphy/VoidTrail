@@ -35,7 +35,8 @@ func _ready() -> void:
 	var hb := HBoxContainer.new()
 	hb.add_theme_constant_override("separation", 12)
 	bar.add_child(hb)
-	msg_label = UIKit.label("Click a highlighted waypoint to jump. Jump cost: %d fuel." % GameState.jump_cost(), 15, UIKit.DIM)
+	msg_label = UIKit.label("Crew of %d eats %d rations a day  ·  jumps cost %d fuel  ·  click a highlighted waypoint." % [
+		GameState.alive_crew().size(), GameState.food_upkeep(), GameState.jump_cost()], 15, UIKit.DIM)
 	msg_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hb.add_child(msg_label)
 	var dock := UIKit.button("Return to Dock")
@@ -100,10 +101,15 @@ func _update_tooltip() -> void:
 		lines.append("Out of jump range")
 	tooltip_label.text = "\n".join(lines)
 	tooltip.visible = true
-	var p := _node_pos(n) + Vector2(24, -20)
 	tooltip.reset_size()
-	if p.x + 260.0 > size.x:
-		p.x = _node_pos(n).x - tooltip.size.x - 24.0
+	var np := _node_pos(n)
+	# Below the node in the top half, above it in the bottom half,
+	# so it never sits on the node's own name label.
+	var p := np + Vector2(24.0, 26.0)
+	if np.y > size.y * 0.5:
+		p.y = np.y - tooltip.size.y - 26.0
+	if p.x + tooltip.size.x + 20.0 > size.x:
+		p.x = np.x - tooltip.size.x - 24.0
 	tooltip.position = p
 
 func _node_at(pos: Vector2) -> int:
