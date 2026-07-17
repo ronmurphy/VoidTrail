@@ -15,7 +15,11 @@
       "Bash(git fetch *)",
       "Bash(git ls-tree *)",
       "Bash(git add *)",
-      "Bash(git commit -m 'Emergency module salvage + map polish *)"
+      "Bash(git commit -m 'Emergency module salvage + map polish *)",
+      "Bash(identify -format \"%f %wx%h %b\\\\n\" art_src/screens/*)",
+      "Bash(magick art_src/screens/voidtrail_ui_mockup.png -resize 1400x /tmp/claude-1000/-home-brad-Documents-GameA/ee5ffcc9-ea99-4832-82be-18522185a5d5/scratchpad/screens/mockup_view.png)",
+      "Bash(magick art_src/screens/voidtrail_ui_template.png -resize 1400x /tmp/claude-1000/-home-brad-Documents-GameA/ee5ffcc9-ea99-4832-82be-18522185a5d5/scratchpad/screens/template_view.png)",
+      "Bash(git commit -m 'Station ship diagram with module callouts \\(mockup centerpiece\\) *)"
     ]
   }
 }

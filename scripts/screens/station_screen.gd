@@ -13,8 +13,8 @@ const TYPE_INFO := {
 var main
 var node: Dictionary
 var trade_box: VBoxContainer
-var ship_label: Label
 var crew_box: VBoxContainer
+var diagram: ShipDiagram
 var settle_btn: Button
 var settle_armed := false
 var doom_label: Label
@@ -28,9 +28,9 @@ func _ready() -> void:
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(center)
 	var root := VBoxContainer.new()
-	root.add_theme_constant_override("separation", 12)
+	root.add_theme_constant_override("separation", 6)
 	center.add_child(root)
-	root.add_child(UIKit.title("%s — %s" % [node["name"], info["label"]], 30))
+	root.add_child(UIKit.title("%s — %s" % [node["name"], info["label"]], 26))
 	var fl := UIKit.wrap_label(info["flavor"], 15, UIKit.DIM)
 	fl.custom_minimum_size = Vector2(760, 0)
 	fl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -44,6 +44,8 @@ func _ready() -> void:
 		var pay := UIKit.label("Dock contracts pay out %d scrap for the delivery." % node["pay"], 15, UIKit.GOOD)
 		pay.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		root.add_child(pay)
+	diagram = ShipDiagram.new()
+	root.add_child(diagram)
 	var cols := HBoxContainer.new()
 	cols.add_theme_constant_override("separation", 16)
 	root.add_child(cols)
@@ -59,18 +61,15 @@ func _ready() -> void:
 	right_box.add_theme_constant_override("separation", 8)
 	right_box.custom_minimum_size = Vector2(360, 0)
 	right.add_child(right_box)
-	right_box.add_child(UIKit.label("SHIP", 14, UIKit.DIM))
-	ship_label = UIKit.label("", 14)
-	right_box.add_child(ship_label)
 	right_box.add_child(UIKit.label("CREW", 14, UIKit.DIM))
 	crew_box = VBoxContainer.new()
 	crew_box.add_theme_constant_override("separation", 6)
 	right_box.add_child(crew_box)
-	var depart := UIKit.button("Set Course", 18)
+	var depart := UIKit.button("Set Course", 16)
 	depart.pressed.connect(func(): main.show_map())
 	root.add_child(depart)
 	if node["type"] != "start":
-		settle_btn = UIKit.button("Settle at %s — end the run" % node["name"], 13)
+		settle_btn = UIKit.button("Settle at %s — end the run" % node["name"], 12)
 		settle_btn.pressed.connect(_on_settle)
 		root.add_child(settle_btn)
 	GameState.state_changed.connect(_refresh)
@@ -191,11 +190,7 @@ func _buy_module(offer: Dictionary, price: int) -> void:
 	GameState.install_module(offer["slot"], offer["mod"])
 
 func _refresh_readouts() -> void:
-	var lines := []
-	for slot in ["engine", "weapon", "scanner", "plating"]:
-		var mod: Dictionary = GameState.modules[slot]
-		lines.append("%s:  %s — %s" % [ModuleCatalog.SLOT_LABELS[slot], mod["name"], mod["desc"]])
-	ship_label.text = "\n".join(lines)
+	diagram.queue_redraw()
 	_clear(crew_box)
 	for c in GameState.crew:
 		var hb := HBoxContainer.new()
@@ -205,7 +200,7 @@ func _refresh_readouts() -> void:
 		face.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		face.custom_minimum_size = Vector2(50, 50)
+		face.custom_minimum_size = Vector2(44, 44)
 		hb.add_child(face)
 		var text := ""
 		var color := UIKit.TEXT
@@ -228,3 +223,37 @@ func _clear(container: Control) -> void:
 		var c := container.get_child(0)
 		container.remove_child(c)
 		c.queue_free()
+
+## The ship with callout labels on its installed modules — the mockup's
+## centerpiece, drawn live from the real ship texture and module state.
+class ShipDiagram extends Control:
+	const MK := ["I", "II", "III"]
+	var tex: Texture2D
+
+	func _init() -> void:
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		custom_minimum_size = Vector2(780, 112)
+		tex = load(GameState.ship_art)
+
+	func _draw() -> void:
+		var w := tex.get_width() * 0.8
+		var h := tex.get_height() * 0.8
+		var rect := Rect2(size.x * 0.5 - w * 0.5, size.y * 0.5 - h * 0.5, w, h)
+		draw_texture_rect(tex, rect, false)
+		var font := get_theme_default_font()
+		_callout(font, rect, "engine", Vector2(0.08, 0.35), size.x * 0.12, true)
+		_callout(font, rect, "weapon", Vector2(0.42, 0.78), size.x * 0.16, false)
+		_callout(font, rect, "scanner", Vector2(0.72, 0.28), size.x * 0.87, true)
+		_callout(font, rect, "plating", Vector2(0.6, 0.62), size.x * 0.84, false)
+
+	func _callout(font: Font, rect: Rect2, slot: String, anchor_frac: Vector2, label_x: float, above: bool) -> void:
+		var mod: Dictionary = GameState.modules[slot]
+		var tier: int = mod["tier"]
+		var col: Color = UIKit.ACCENT if tier > 0 else UIKit.DIM
+		var a := rect.position + Vector2(rect.size.x * anchor_frac.x, rect.size.y * anchor_frac.y)
+		var baseline := 18.0 if above else size.y - 6.0
+		var line_end := Vector2(label_x, baseline + 6.0 if above else baseline - 16.0)
+		draw_line(a, line_end, Color(col, 0.4), 1.0)
+		draw_circle(a, 3.0, col)
+		var text := "%s — Mk %s" % [mod["name"], MK[tier]]
+		draw_string(font, Vector2(label_x - 130.0, baseline), text, HORIZONTAL_ALIGNMENT_CENTER, 260, 13, col)
