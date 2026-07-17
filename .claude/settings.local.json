@@ -1,0 +1,17 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(godot --version)",
+      "Bash(godot --headless --import --path .)",
+      "Bash(godot --headless --path . -s tests/smoke.gd)",
+      "Bash(timeout 60 godot --headless --path . -- --ui-smoke)",
+      "Read(//home/brad/.local/share/godot/export_templates/**)",
+      "Read(//home/brad/.local/share/godot/export_templates/4.7.stable/**)",
+      "Bash(godot --headless --path . --export-release \"Web\" build/web/index.html)",
+      "Bash(gh auth *)",
+      "Bash(git config *)",
+      "Bash(gh repo *)",
+      "Bash(git --version)"
+    ]
+  }
+}
